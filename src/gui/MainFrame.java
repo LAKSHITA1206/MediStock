@@ -29,9 +29,11 @@ import java.awt.Font;
 import java.awt.GradientPaint;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.GraphicsEnvironment;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
+import java.awt.Rectangle;
 import java.awt.RenderingHints;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -87,9 +89,15 @@ public class MainFrame extends JFrame {
 
         setTitle("MediStock — Medical Store Inventory Management System");
         setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-        setMinimumSize(new Dimension(1180, 740));
-        setSize(1340, 820);
-        setLocationRelativeTo(null);
+        Rectangle usableBounds = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        int width = Math.min(1340, usableBounds.width);
+        int height = Math.min(820, usableBounds.height);
+        setMinimumSize(new Dimension(Math.min(1024, width), Math.min(640, height)));
+        setSize(width, height);
+        setLocation(
+                usableBounds.x + (usableBounds.width - width) / 2,
+                usableBounds.y + (usableBounds.height - height) / 2
+        );
 
         addWindowListener(new WindowAdapter() {
             @Override

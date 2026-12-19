@@ -11,7 +11,8 @@ import java.util.Properties;
 
 /**
  * Manages JDBC connectivity to the MySQL 'medistock' database.
- * Reads configuration from db.properties if present, or uses defaults.
+ * Reads db.properties from the JVM working directory if present; missing settings
+ * use the documented defaults.
  */
 public final class DBConnection {
     private static final String CONFIG_FILE = "db.properties";
@@ -35,47 +36,55 @@ public final class DBConnection {
     }
 
     /**
-     * Loads MySQL connection parameters from db.properties in the working directory if available.
+     * Loads MySQL connection parameters from db.properties in the JVM working
+     * directory. Missing files or settings leave the corresponding defaults in place.
      */
     public static synchronized void loadConfig() {
         File file = new File(CONFIG_FILE);
-        if (!file.exists()) {
-            return;
-        }
         Properties props = new Properties();
-        try (FileInputStream fis = new FileInputStream(file)) {
-            props.load(fis);
-            host = props.getProperty("db.host", DEFAULT_HOST).trim();
-            port = props.getProperty("db.port", DEFAULT_PORT).trim();
-            database = props.getProperty("db.name", DEFAULT_DB).trim();
-            username = props.getProperty("db.user", DEFAULT_USER).trim();
-            password = props.getProperty("db.password", DEFAULT_PASSWORD);
-        } catch (IOException e) {
-            System.err.println("Warning: Could not read db.properties, using defaults: " + e.getMessage());
+        if (file.exists()) {
+            try (FileInputStream fis = new FileInputStream(file)) {
+                props.load(fis);
+            } catch (IOException e) {
+                System.err.println("Warning: Could not read db.properties, using defaults: " + e.getMessage());
+                props.clear();
+            }
         }
+        host = props.getProperty("db.host", DEFAULT_HOST).trim();
+        port = props.getProperty("db.port", DEFAULT_PORT).trim();
+        database = props.getProperty("db.name", DEFAULT_DB).trim();
+        username = props.getProperty("db.user", DEFAULT_USER).trim();
+        password = props.getProperty("db.password", DEFAULT_PASSWORD);
     }
 
     /**
-     * Updates runtime MySQL credentials and persists them to db.properties.
+     * Persists MySQL credentials to db.properties in the JVM working directory.
+     * Runtime settings are updated only after the file has been written successfully.
      */
     public static synchronized void saveConfig(String newHost, String newPort, String newDb,
                                                String newUser, String newPassword) throws IOException {
-        host = newHost != null && !newHost.trim().isEmpty() ? newHost.trim() : DEFAULT_HOST;
-        port = newPort != null && !newPort.trim().isEmpty() ? newPort.trim() : DEFAULT_PORT;
-        database = newDb != null && !newDb.trim().isEmpty() ? newDb.trim() : DEFAULT_DB;
-        username = newUser != null && !newUser.trim().isEmpty() ? newUser.trim() : DEFAULT_USER;
-        password = newPassword != null ? newPassword : "";
+        String savedHost = newHost != null && !newHost.trim().isEmpty() ? newHost.trim() : DEFAULT_HOST;
+        String savedPort = newPort != null && !newPort.trim().isEmpty() ? newPort.trim() : DEFAULT_PORT;
+        String savedDatabase = newDb != null && !newDb.trim().isEmpty() ? newDb.trim() : DEFAULT_DB;
+        String savedUsername = newUser != null && !newUser.trim().isEmpty() ? newUser.trim() : DEFAULT_USER;
+        String savedPassword = newPassword != null ? newPassword : "";
 
         Properties props = new Properties();
-        props.setProperty("db.host", host);
-        props.setProperty("db.port", port);
-        props.setProperty("db.name", database);
-        props.setProperty("db.user", username);
-        props.setProperty("db.password", password);
+        props.setProperty("db.host", savedHost);
+        props.setProperty("db.port", savedPort);
+        props.setProperty("db.name", savedDatabase);
+        props.setProperty("db.user", savedUsername);
+        props.setProperty("db.password", savedPassword);
 
         try (FileOutputStream fos = new FileOutputStream(CONFIG_FILE)) {
             props.store(fos, "MediStock MySQL Database Configuration");
         }
+
+        host = savedHost;
+        port = savedPort;
+        database = savedDatabase;
+        username = savedUsername;
+        password = savedPassword;
     }
 
     /**
@@ -106,7 +115,8 @@ public final class DBConnection {
     }
 
     /**
-     * Verifies whether a connection to the database can be established right now.
+     * Returns whether a connection can be established right now. Use
+     * {@link #getConnection()} when the failure reason is needed.
      */
     public static boolean testConnection() {
         try (Connection conn = getConnection()) {

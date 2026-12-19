@@ -69,7 +69,7 @@ f:\oop aat\
 Ensure **MySQL Server 8.x** is running on `localhost:3306` and the existing `medistock` database contains the `Suppliers`, `Medicines`, and `StockTransactions` tables. Do not rerun `database/medistock.sql` on an existing database: it drops and recreates those tables.
 
 ### 2. Configure MySQL Credentials
-Edit `db.properties` in the project root and use the username and password configured for your local MySQL Server:
+Edit `db.properties` in the project root and use the username and password configured for your local MySQL Server. MediStock reads and writes this file relative to the JVM's working directory, so run the app with the project root as its working directory. The password is stored as plain text in this local file; keep it private and do not commit or share it:
 ```properties
 db.host=localhost
 db.port=3306
